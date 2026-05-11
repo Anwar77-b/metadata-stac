@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECW STAC Metadata Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a' },
+                        surface: { 50:'#f8fafc',100:'#f1f5f9',200:'#e2e8f0',700:'#334155',800:'#1e293b',900:'#0f172a',950:'#020617' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        [x-cloak] { display: none !important; }
+        .drop-zone.dragover { border-color: #3b82f6; background: rgba(59,130,246,0.08); }
+        .section-card { @apply bg-white dark:bg-surface-800 rounded-xl border border-gray-200 dark:border-surface-700 p-6 shadow-sm; }
+        .form-label { @apply block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1; }
+        .form-input { @apply w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-surface-700 bg-white dark:bg-surface-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition text-sm; }
+        .form-select { @apply w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-surface-700 bg-white dark:bg-surface-900 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition text-sm appearance-none; }
+        .btn-primary { @apply px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg shadow-sm transition focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:focus:ring-offset-surface-900 disabled:opacity-50 disabled:cursor-not-allowed; }
+        .btn-secondary { @apply px-4 py-2 bg-gray-100 dark:bg-surface-700 hover:bg-gray-200 dark:hover:bg-surface-600 text-gray-700 dark:text-gray-200 font-medium rounded-lg transition text-sm; }
+        .btn-danger { @apply px-3 py-1.5 bg-red-50 dark:bg-red-900/30 hover:bg-red-100 dark:hover:bg-red-900/50 text-red-700 dark:text-red-400 rounded-lg transition text-xs font-medium; }
+        .chip { @apply inline-flex items-center gap-2 px-3 py-1.5 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 rounded-full text-sm; }
+        .log-panel { @apply font-mono text-xs leading-relaxed p-4 bg-surface-950 text-green-400 rounded-lg h-64 overflow-y-auto; }
+        .json-preview { @apply font-mono text-xs leading-relaxed p-4 bg-surface-950 text-gray-300 rounded-lg h-96 overflow-auto whitespace-pre; }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-surface-950 min-h-screen text-gray-900 dark:text-gray-100 transition-colors">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-50 backdrop-blur-md bg-white/80 dark:bg-surface-900/80 border-b border-gray-200 dark:border-surface-700">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 bg-primary-600 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold">ECW STAC Metadata Generator</h1>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Generate STAC 1.0.0 items from ECW raster tiles</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <button id="btn-theme" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-surface-800 transition" title="Toggle theme">
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                </button>
+                <button id="btn-save-config" class="btn-secondary text-xs">Save Config</button>
+                <label class="btn-secondary text-xs cursor-pointer">
+                    Load Config
+                    <input type="file" id="input-load-config" accept=".json" class="hidden">
+                </label>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl mx-auto px-4 py-8 space-y-6">
+
+        <!-- Source Section -->
+        <section class="section-card">
+            <h2 class="text-base font-semibold mb-4 flex items-center gap-2">
+                <svg class="w-5 h-5 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                ECW Source
+            </h2>
+
+            <!-- Mode Tabs -->
+            <div class="flex gap-2 mb-4">
+                <button id="tab-upload" class="px-4 py-2 text-sm font-medium rounded-lg bg-primary-600 text-white transition">Upload Files</button>
+                <button id="tab-folder" class="px-4 py-2 text-sm font-medium rounded-lg bg-gray-100 dark:bg-surface-700 text-gray-600 dark:text-gray-300 transition">Server Folder Path</button>
+            </div>
+
+            <!-- Upload Mode -->
+            <div id="mode-upload">
+                <div id="drop-zone" class="drop-zone border-2 border-dashed border-gray-300 dark:border-surface-600 rounded-xl p-8 text-center cursor-pointer hover:border-primary-400 transition">
+                    <svg class="w-10 h-10 mx-auto text-gray-400 dark:text-gray-500 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">Drag & drop ECW files here</p>
+                    <p class="text-xs text-gray-400 dark:text-gray-500">or click to browse</p>
+                    <input type="file" id="file-input" multiple accept=".ecw" class="hidden">
+                </div>
+                <div id="file-list" class="mt-3 space-y-1"></div>
+            </div>
+
+            <!-- Folder Mode -->
+            <div id="mode-folder" class="hidden">
+                <label class="form-label">Server-side folder path containing ECW files</label>
+                <input type="text" id="input-folder" class="form-input" placeholder="/data/ecw-tiles or C:\Data\ECW">
+                <p class="text-xs text-gray-400 mt-1">The folder must be accessible from the server running this application.</p>
+            </div>
+        </section>
+
+        <!-- Two-column grid for metadata -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+            <!-- Collection & Identifiers -->
+            <section class="section-card">
+                <h2 class="text-base font-semibold mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                    Collection & Identifiers
+                </h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="form-label">Collection ID</label>
+                        <input type="text" id="collection-id" class="form-input" value="sentinel-2-rgb-tiles">
+                    </div>
+                    <div>
+                        <label class="form-label">Description</label>
+                        <input type="text" id="description" class="form-input" value="Sentinel-2 orthorectified RGB image">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="form-label">Product Level</label>
+                            <input type="text" id="product-level" class="form-input" value="L1C">
+                        </div>
+                        <div>
+                            <label class="form-label">RD Type</label>
+                            <input type="text" id="rd-type" class="form-input" value="rgb">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label">Satellite ID</label>
+                        <input type="text" id="sat-id" class="form-input" value="sat id">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Temporal -->
+            <section class="section-card">
+                <h2 class="text-base font-semibold mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    Temporal
+                </h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="form-label">Acquisition Date</label>
+                        <input type="datetime-local" id="acquisition-date" class="form-input">
+                    </div>
+                    <div>
+                        <label class="form-label">Start Date</label>
+                        <input type="datetime-local" id="start-date" class="form-input">
+                    </div>
+                    <div>
+                        <label class="form-label">End Date</label>
+                        <input type="datetime-local" id="end-date" class="form-input">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Platform / Sensor -->
+            <section class="section-card">
+                <h2 class="text-base font-semibold mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    Platform / Sensor
+                </h2>
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="form-label">Platform</label>
+                            <input type="text" id="platform" class="form-input" value="sentinel-2a">
+                        </div>
+                        <div>
+                            <label class="form-label">Constellation</label>
+                            <input type="text" id="constellation" class="form-input" value="sentinel-2">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="form-label">Mission</label>
+                            <input type="text" id="mission" class="form-input" value="S2">
+                        </div>
+                        <div>
+                            <label class="form-label">Instruments</label>
+                            <input type="text" id="instruments" class="form-input" value="MSI" placeholder="Comma-separated">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Quality -->
+            <section class="section-card">
+                <h2 class="text-base font-semibold mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                    Quality & Resolution
+                </h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="form-label">Cloud Cover (%)</label>
+                        <input type="number" id="cloud-cover" class="form-input" value="0" min="0" max="100" step="0.1">
+                    </div>
+                    <div>
+                        <label class="form-label">GSD (Ground Sample Distance)</label>
+                        <input type="text" id="gsd" class="form-input" placeholder="e.g. 10m, 0.5m — leave empty for auto-detect">
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Providers -->
+        <section class="section-card">
+            <h2 class="text-base font-semibold mb-4 flex items-center gap-2">
+                <svg class="w-5 h-5 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Providers
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
+                <div>
+                    <label class="form-label">Name</label>
+                    <input type="text" id="provider-name" class="form-input" placeholder="e.g. Maxar Technologies">
+                </div>
+                <div>
+                    <label class="form-label">Role</label>
+                    <select id="provider-role" class="form-select">
+                        <option value="producer">Producer</option>
+                        <option value="licensor">Licensor</option>
+                        <option value="processor">Processor</option>
+                        <option value="host">Host</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">URL (optional)</label>
+                    <input type="text" id="provider-url" class="form-input" placeholder="https://...">
+                </div>
+                <div class="flex items-end">
+                    <button id="btn-add-provider" class="btn-primary text-sm w-full">+ Add Provider</button>
+                </div>
+            </div>
+            <div id="providers-list" class="flex flex-wrap gap-2 min-h-[2.5rem]">
+                <p id="providers-empty" class="text-sm text-gray-400 dark:text-gray-500 italic">No providers added yet. Add at least one.</p>
+            </div>
+        </section>
+
+        <!-- Actions -->
+        <section class="section-card">
+            <div class="flex flex-wrap gap-3 items-center justify-between">
+                <div class="flex gap-3">
+                    <button id="btn-generate" class="btn-primary flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        Generate STAC Metadata
+                    </button>
+                    <button id="btn-preview" class="btn-secondary flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                        Preview JSON
+                    </button>
+                </div>
+                <div id="download-area" class="hidden">
+                    <a id="btn-download" href="#" class="btn-secondary flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        Download ZIP
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results: Log + Preview side by side -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Log Panel -->
+            <section class="section-card">
+                <h2 class="text-base font-semibold mb-3 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                    Processing Log
+                </h2>
+                <div id="log-panel" class="log-panel">
+                    <span class="text-gray-500">Logs will appear here after generation...</span>
+                </div>
+            </section>
+
+            <!-- JSON Preview -->
+            <section class="section-card">
+                <h2 class="text-base font-semibold mb-3 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                    JSON Preview
+                </h2>
+                <div id="json-preview" class="json-preview">
+                    <span class="text-gray-500">Click "Preview JSON" to see output structure...</span>
+                </div>
+            </section>
+        </div>
+
+        <!-- Generated Items List -->
+        <section id="items-section" class="section-card hidden">
+            <h2 class="text-base font-semibold mb-3 flex items-center gap-2">
+                <svg class="w-5 h-5 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+                Generated Items
+            </h2>
+            <div id="items-list" class="space-y-2"></div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-6 text-xs text-gray-400 dark:text-gray-600">
+        ECW STAC Metadata Generator &mdash; Web Edition &mdash; Built with FastAPI + Tailwind CSS
+    </footer>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
